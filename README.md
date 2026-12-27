@@ -49,6 +49,3 @@ claude plugin validate .   # check the manifests and hooks
 Claude Code writes the API types to `.claude-plugin/types/` when it loads the
 plugin from this folder. After that, `tsc -p .` type-checks it with TypeScript
 5.4 or later.
-
-The design is in
-[docs/superpowers/specs/2026-12-27-task-pane-design.md](docs/superpowers/specs/2026-12-27-task-pane-design.md).
