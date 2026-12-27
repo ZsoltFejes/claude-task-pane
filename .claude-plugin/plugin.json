@@ -1,0 +1,6 @@
+{
+  "name": "task-pane",
+  "version": "0.1.0",
+  "description": "Keeps the session's task list in a pane beside the chat, sized to fit its tasks.",
+  "types": "./types/index.d.ts"
+}

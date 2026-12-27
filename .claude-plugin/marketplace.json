@@ -1,0 +1,13 @@
+{
+  "name": "task-pane",
+  "owner": {
+    "name": "ZsoltFejes"
+  },
+  "plugins": [
+    {
+      "name": "task-pane",
+      "source": "./",
+      "description": "Keeps the session's task list in a pane beside the chat, sized to fit its tasks."
+    }
+  ]
+}
