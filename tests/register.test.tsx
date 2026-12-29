@@ -75,19 +75,60 @@ test('an empty list keeps the pane open with "No tasks"', async ($, on) => {
   await ui.unmount()
 })
 
-test('tasks are drawn with a heading and status marks on every surface', async ($, on) => {
+test('tasks are drawn with progress and status marks on every surface', async ($, on) => {
   fakeSession(on, [{ id: '0', subject: 'First', status: 'completed' }, RUNNING_TASK, LONG_TASK])
   await $.session.start(INTERACTIVE_START)
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    expect(await ui.find({ type: 'Text', text: /^Tasks 1\/3$/ })).toBeDefined()
+    // Only mobile is handed a Progress; the others get it as Text and Box.
+    const progressType = surface === 'mobile' ? 'Progress' : 'Text'
+    expect(await ui.find({ type: progressType, text: /^Tasks 1\/3$/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /^✔$/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /^▶$/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /^○$/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /^Read task list$/ })).toBeDefined()
     await ui.unmount()
   }
+})
+
+test('tasks are drawn in the order of their numbers', async ($, on) => {
+  fakeSession(on, [
+    { id: '1', subject: '1.10 - c', status: 'pending' },
+    { id: '2', subject: '1.2 - b', status: 'completed' },
+    { id: '3', subject: '0 - a', status: 'in_progress' },
+  ])
+  await $.session.start(INTERACTIVE_START)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const subjects = await ui.findAll({ type: 'Text', text: / - [abc]$/ })
+  expect(subjects.map(subject => subject.text)).toEqual(['0 - a', '1.2 - b', '1.10 - c'])
+  await ui.unmount()
+})
+
+test('the progress bar fills by the share of completed tasks', async ($, on) => {
+  fakeSession(on, [
+    { id: '1', subject: 'First', status: 'completed' },
+    { id: '2', subject: 'Second', status: 'pending' },
+  ])
+  await $.session.start(INTERACTIVE_START)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'mobile' })
+  const progress = await ui.find({ type: 'Progress' })
+  expect(progress?.props.value).toBe(0.5)
+  await ui.unmount()
+})
+
+test('the unattended mode task alone is drawn without a progress bar', async ($, on) => {
+  const subject = '0 - GLOBAL - WORK UNATTENDED ACTIVE'
+  fakeSession(on, [{ id: '1', subject, status: 'in_progress' }])
+  await $.session.start(INTERACTIVE_START)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'mobile' })
+  expect(await ui.find({ type: 'Text', text: subject })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^No tasks$/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Progress' })).toBeUndefined()
+  await ui.unmount()
 })
 
 test('a task change shows at once and widens the pane, then it narrows', async ($, on) => {
