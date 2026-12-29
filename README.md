@@ -1,10 +1,12 @@
 # task-pane
 
 A Claude Code plugin that keeps the session's task list in a pane beside the
-chat. The pane follows task changes and sizes itself to the longest task name.
+chat. The pane follows task changes, sorts tasks by number, shows progress in a
+bar at the top and sizes itself to the longest task name.
 
 ```
 Tasks 1/3
+████████░░░░░░░░░░░░░░░░
 ✔ 1.1 - pane - Read task list
 ▶ 1.2 - pane - Fit width to names
 ○ 1.3 - pane - Test narrow windows
@@ -37,6 +39,19 @@ At the prompt of a Claude Code terminal session:
 
 Claude Code limits the pane to between 24 columns and 45% of the terminal.
 Longer names wrap, and a list taller than the pane scrolls.
+
+### Order
+
+Tasks whose name starts with a number and ` - `, such as `1.2 - pane - Fit
+width`, are sorted by that number: 0, 1, 1.1, 1.2, 1.10, 2. Other tasks follow.
+Tasks without a number, or with the same number, keep the order Claude Code
+returns them in.
+
+### Progress
+
+The bar shows completed tasks out of all tasks in the list. A task named exactly
+`0 - GLOBAL - WORK UNATTENDED ACTIVE` is listed but not counted. With no
+task to count, there is no bar.
 
 ## Develop
 

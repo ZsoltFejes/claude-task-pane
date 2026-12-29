@@ -7,9 +7,10 @@ import {
   LOADING_TEXT,
   OUTDATED_TEXT,
   UNAVAILABLE_LINES,
-  headingText,
   singleLine,
+  sortTasksByNumber,
   statusMark,
+  taskProgress,
   wantedPaneColumns,
 } from './taskText'
 
@@ -31,16 +32,17 @@ let startedRefreshCount = 0
 let newestAppliedRefresh = 0
 let requestedPaneColumns: number | undefined
 
-/** The current tasks, or undefined when Claude Code could not list them. */
+/** The current tasks in display order, or undefined when Claude Code could not list them. */
 async function readTasks($: EngineInterface): Promise<PaneTask[] | undefined> {
   try {
     const answer = await $.tool.call({ tool: 'TaskList' })
     if (answer.deny !== undefined || answer.isError) return undefined
-    return answer.result.tasks.map(task => ({
+    const tasks = answer.result.tasks.map(task => ({
       id: task.id,
       subject: singleLine(task.subject),
       status: task.status,
     }))
+    return sortTasksByNumber(tasks)
   } catch {
     // The call throws when the task tools are off or no session is attached.
     return undefined
@@ -148,7 +150,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE_ID }, async ($, e) => {
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Progress, Text } = $.ui.resolve(e)
     const view = await read($, taskView)
 
     if (view.condition === 'loading') return <Text dimColor>{LOADING_TEXT}</Text>
@@ -162,13 +164,18 @@ export const register: Register = on => {
       )
     }
 
+    const progress = taskProgress(view.tasks)
     return (
       <Box flexDirection="column">
         {view.condition === 'outdated' && <Text color="warning">{OUTDATED_TEXT}</Text>}
-        {view.tasks.length === 0 ? (
-          <Text dimColor>{EMPTY_LIST_TEXT}</Text>
-        ) : (
-          <Text weight="bold">{headingText(view.tasks)}</Text>
+        {view.tasks.length === 0 && <Text dimColor>{EMPTY_LIST_TEXT}</Text>}
+        {progress !== undefined && (
+          <Progress
+            label={PANE_TITLE}
+            value={progress.completedCount}
+            max={progress.totalCount}
+            valueText={`${progress.completedCount}/${progress.totalCount}`}
+          />
         )}
         <Box flexDirection="column" overflowY="scroll">
           {view.tasks.map(task => (
